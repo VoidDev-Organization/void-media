@@ -34,10 +34,6 @@ ALLOWED_HOSTS = ['void-media-django-qtib.onrender.com',
     'localhost'
     ]
 
-CSRF_TRUSTED_ORIGINS = [
-    'https://void-media-django-qtib.onrender.com',
-]
-
 
 # Application definition
 
@@ -48,7 +44,6 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'channels',
     'base.apps.BaseConfig',
 
     'cloudinary_storage',
@@ -105,13 +100,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'void_media.wsgi.application'
-ASGI_APPLICATION = 'void_media.asgi.application'
 
-CHANNEL_LAYERS = {
-    'default': {
-        'BACKEND': 'channels.layers.InMemoryChannelLayer',
-    },
-}
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
