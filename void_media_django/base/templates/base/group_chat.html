@@ -301,6 +301,100 @@
             video.play();
         }
     }
+
+    function appendGroupMessage(payload) {
+        const chatBox = document.getElementById("chat-box");
+        const messageRow = document.createElement("div");
+        messageRow.className = payload.sender_id === {{ request.user.id }} ? "message-row mine" : "message-row theirs";
+
+        const card = document.createElement("div");
+        card.className = "message-card";
+
+        if (payload.sender_id !== {{ request.user.id }}) {
+            const senderLine = document.createElement("div");
+            senderLine.className = "sender-line";
+            const senderName = document.createElement("p");
+            senderName.className = "message-name";
+            senderName.textContent = payload.sender_username;
+            senderLine.appendChild(senderName);
+            card.appendChild(senderLine);
+        } else {
+            const senderName = document.createElement("p");
+            senderName.className = "message-name";
+            senderName.textContent = "You";
+            card.appendChild(senderName);
+        }
+
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+
+        if (payload.image_url) {
+            const image = document.createElement("img");
+            image.src = payload.image_url;
+            image.className = "message-image";
+            bubble.appendChild(image);
+        }
+
+        if (payload.video_url) {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.preload = "none";
+            video.className = "message-video";
+            const source = document.createElement("source");
+            source.src = payload.video_url;
+            source.type = "video/mp4";
+            video.appendChild(source);
+            bubble.appendChild(video);
+        }
+
+        const text = document.createElement("p");
+        text.textContent = payload.content;
+        bubble.appendChild(text);
+        card.appendChild(bubble);
+
+        const timestamp = document.createElement("small");
+        timestamp.textContent = "just now";
+        card.appendChild(timestamp);
+
+        messageRow.appendChild(card);
+        chatBox.appendChild(messageRow);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function setupGroupWebSocket() {
+        const groupId = {{ group.id }};
+        const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
+        const socket = new WebSocket(`${wsProtocol}://${window.location.host}/ws/group/${groupId}/`);
+        const form = document.querySelector('.chat-form');
+        const messageInput = form.querySelector('input[name="message"]');
+        const fileInput = form.querySelector('input[name="file"]');
+
+        socket.onmessage = function(event) {
+            const payload = JSON.parse(event.data);
+            appendGroupMessage(payload);
+        };
+
+        socket.onclose = function() {
+            console.warn('Group chat websocket closed.');
+        };
+
+        form.addEventListener('submit', function(event) {
+            if (fileInput.files.length > 0) {
+                return;
+            }
+            const message = messageInput.value.trim();
+            if (!message) {
+                return;
+            }
+            event.preventDefault();
+            socket.send(JSON.stringify({ message }));
+            messageInput.value = '';
+        });
+    }
+
+    window.addEventListener('load', function() {
+        setupGroupWebSocket();
+    });
 </script>
 
 {% endblock %}
